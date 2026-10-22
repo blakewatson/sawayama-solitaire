@@ -922,16 +922,20 @@ export default class Game {
     }
 
     // If the target is an empty cell, place the hand.
-    const isTargetCellEmpty = targetCell && targetCell.count === 0;
+    if (targetCell && targetCell.count === 0) {
+      return this.moveHandToCell(targetCell);
+    }
+
+    const targetCard = targetCell.topCard;
 
     // If the target is a non-empty cell and the top card in the hand can be
     // placed on it, then move the hand to that cell.
     const isValidBoardPlacement =
       obj instanceof Card &&
       isCardOnBoard(obj) &&
-      isFirstCardAllowedOnSecond(card, obj);
+      isFirstCardAllowedOnSecond(card, targetCard);
 
-    if (isTargetCellEmpty || isValidBoardPlacement) {
+    if (isValidBoardPlacement) {
       return this.moveHandToCell(targetCell);
     }
 
