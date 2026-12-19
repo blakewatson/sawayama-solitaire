@@ -206,13 +206,8 @@ export const isFoundationEmpty = (foundation: FoundationCell[]): boolean =>
 export const isFoundationFull = (foundation: FoundationCell[]): boolean =>
   foundation.every((cell) => cell.isFull());
 
-export const isTopCardAnAce = (stack: Stack): boolean => {
-  return stack.topCard?.rank === Rank.Ace;
-};
-
-export const isTopCardATwo = (stack: Stack): boolean => {
-  return stack.topCard?.rank === Rank.Two;
-};
+export const isRedSuit = (suit: Suit): boolean =>
+  suit === Suit.Diamonds || suit === Suit.Hearts;
 
 export const pushAutoMoveToStore = (move: BankMove | CellMove) => {
   const cachedMove = store.movesCache.value.at(-1);
@@ -324,26 +319,40 @@ export const rewindGameState = (existingState: GameState) => {
   return state;
 };
 
+/**
+ * A top card moves to the foundation automatically if it is the next one needed
+ * there and no other card could still have to be placed on it. That is the case
+ * once both cards of the opposite color that are one rank lower are on the
+ * foundation. E.g., the five of spades has to wait for both red fours.
+ */
 export const shouldAutoMoveTopCard = (
   cellOrStack: Cell | Stack,
   foundation: FoundationCell[]
 ): boolean => {
-  const stack = cellOrStack instanceof Cell ? cellOrStack.stack : cellOrStack;
+  const { topCard } = cellOrStack;
 
-  if (!stack.topCard) {
+  if (!topCard) {
     return false;
   }
 
-  if (isTopCardAnAce(stack)) {
+  const { rank, suit } = topCard;
+
+  if (getFoundationCell(suit, foundation).nextCardNeeded() !== topCard.label) {
+    return false;
+  }
+
+  // Only an ace could be placed on a two, and aces never have to be.
+  if (rank === Rank.Ace || rank === Rank.Two) {
     return true;
   }
 
-  if (isTopCardATwo(stack)) {
-    const topCard = stack.children.at(-1);
-    const cell = foundation.find((t) => t.suit === topCard.suit);
-    const cellCard = cell.topCard;
-    return cellCard instanceof Card && cellCard.rank === Rank.Ace;
-  }
+  // The number of cards in a foundation cell is also its highest rank, so a
+  // cell holding this many cards contains the card one rank lower.
+  const cardsRequired = getNumericalRank(rank);
+
+  return foundation
+    .filter((cell) => isRedSuit(cell.suit) !== isRedSuit(suit))
+    .every((cell) => cell.count >= cardsRequired);
 };
 
 export function shuffleCards(cards: Card[]): Card[] {

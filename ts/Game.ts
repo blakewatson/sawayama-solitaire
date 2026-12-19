@@ -188,8 +188,7 @@ export default class Game {
   }
 
   /**
-   * Looks for any cards that can be automatically moved to the foundation
-   * (aces and twos) and moves them.
+   * Looks for a card that can be automatically moved to the foundation.
    */
   async checkForFoundationCards() {
     // is the top bank card movable?
